@@ -1,31 +1,109 @@
 # rh_cve_digest
 
-CSV digest of recent Red Hat security advisories
+Generate a **CSV digest of recent Red Hat security advisories (RHSAs)**, with one row per advisory and affected product. Each row lists the CVEs the advisory addresses.
 
----
+It queries the [Red Hat Security Data API](https://access.redhat.com/hydra/rest/securitydata) (CSAF format). Unwanted product lines such as EUS, AUS, OpenShift or JBoss can be filtered out. The output goes to stdout, so it's easy to pipe into a file, a spreadsheet, a cron job or a mail script.
 
-Example execution
-```
-./rh_cve_digest.py -c rh_cve_digest.conf
+## Features
+
+- Pulls advisories released in the last *N* days
+- Outputs clean CSV: `RHSA, severity, released_on, product, CVEs`
+- Case-insensitive substring filtering to exclude product families you don't run
+- Needs only Python 3 and `requests`
+- Errors go to stderr, so redirecting stdout never pollutes your CSV
+
+## Requirements
+
+- Python 3.6+
+- [`requests`](https://pypi.org/project/requests/)
+
+```bash
+pip install requests
+# or on RHEL/Fedora:
+sudo dnf install python3-requests
 ```
 
-Example output (snippet)
+## Quick start
+
+```bash
+git clone https://github.com/claudeahoule/rh_cve_digest.git
+cd rh_cve_digest
+chmod +x rh_cve_digest.py
+
+# Defaults: last 1 day, no exclusions
+./rh_cve_digest.py
+
+# With a config file, saved to a CSV
+./rh_cve_digest.py -c rh_cve_digest.conf > digest.csv
 ```
+
+## Configuration
+
+The config file is JSON. Every key is optional, and you can omit `-c` entirely to use the defaults.
+
+| Key                | Type    | Default | Description |
+|--------------------|---------|---------|-------------|
+| `days`             | integer | `1`     | How many days back to look for advisories |
+| `exclude_products` | list    | `[]`    | Products to skip. Matching is a **case-insensitive substring** match against the product name |
+
+Example:
+
+```json
+{
+    "days": 3,
+    "exclude_products": [
+        "Red Hat Enterprise Linux 6",
+        "Red Hat OpenShift",
+        "Ansible",
+        "EUS"
+    ]
+}
+```
+
+A fuller exclusion list is included in [`rh_cve_digest.conf`](rh_cve_digest.conf). It covers EUS/AUS/E4S/TUS streams, OpenShift, OpenStack, JBoss and more.
+
+> **Tip:** Because matching is by substring, a short entry like `"EUS"` excludes every product with "EUS" in its name. Be specific if you only want to drop part of a family.
+
+## Output
+
+CSV with a header row and one row per advisory/product combination:
+
+| Column        | Description |
+|---------------|-------------|
+| `RHSA`        | Advisory ID |
+| `severity`    | `critical`, `important`, `moderate`, `low` |
+| `released_on` | Release timestamp (UTC, ISO 8601) |
+| `product`     | Affected product, as named in the advisory |
+| `CVEs`        | Space-separated list of CVEs fixed by the advisory |
+
+Example (snippet):
+
+```csv
 RHSA,severity,released_on,product,CVEs
 RHSA-2026:106603,important,2026-12-02T05:44:17Z,Red Hat Enterprise Linux Server (v. 7 ELS),CVE-2026-116124
-RHSA-2026:106603,important,2026-12-02T05:44:17Z,Red Hat Enterprise Linux Server Optional (v. 7 ELS),CVE-2026-116124
-RHSA-2026:105696,critical,2026-12-02T00:44:58Z,Red Hat Enterprise Linux AppStream (v. 9),CVE-2026-46280 CVE-2026-53360 CVE-2026-63830 CVE-2026-63994 CVE-2026-72061 CVE-2026-72383 CVE-2026-72405 CVE-2026-74316 CVE-2026-74473 CVE-2026-74597 CVE-2026-74743 CVE-2026-74744 CVE-2026-80681 CVE-2026-89450 CVE-2026-89476 CVE-2026-89477 CVE-2026-89478 CVE-2026-89487 CVE-2026-89545 CVE-2026-89560 CVE-2026-89569 CVE-2026-89700 CVE-2026-89708 CVE-2026-89713 CVE-2026-89843 CVE-2026-89861 CVE-2026-90102 CVE-2026-90206 CVE-2026-90255 CVE-2026-90429 CVE-2026-93221 CVE-2026-93250 CVE-2026-98614 CVE-2026-98718 CVE-2026-99167 CVE-2026-99236 CVE-2026-99302 CVE-2026-99362 CVE-2026-99662 CVE-2026-99707
-RHSA-2026:105696,critical,2026-12-02T00:44:58Z,Red Hat Enterprise Linux BaseOS (v. 9),CVE-2026-46280 CVE-2026-53360 CVE-2026-63830 CVE-2026-63994 CVE-2026-72061 CVE-2026-72383 CVE-2026-72405 CVE-2026-74316 CVE-2026-74473 CVE-2026-74597 CVE-2026-74743 CVE-2026-74744 CVE-2026-80681 CVE-2026-89450 CVE-2026-89476 CVE-2026-89477 CVE-2026-89478 CVE-2026-89487 CVE-2026-89545 CVE-2026-89560 CVE-2026-89569 CVE-2026-89700 CVE-2026-89708 CVE-2026-89713 CVE-2026-89843 CVE-2026-89861 CVE-2026-90102 CVE-2026-90206 CVE-2026-90255 CVE-2026-90429 CVE-2026-93221 CVE-2026-93250 CVE-2026-98614 CVE-2026-98718 CVE-2026-99167 CVE-2026-99236 CVE-2026-99302 CVE-2026-99362 CVE-2026-99662 CVE-2026-99707
-RHSA-2026:105696,critical,2026-12-02T00:44:58Z,Red Hat Enterprise Linux CodeReady Linux Builder (v. 9),CVE-2026-46280 CVE-2026-53360 CVE-2026-63830 CVE-2026-63994 CVE-2026-72061 CVE-2026-72383 CVE-2026-72405 CVE-2026-74316 CVE-2026-74473 CVE-2026-74597 CVE-2026-74743 CVE-2026-74744 CVE-2026-80681 CVE-2026-89450 CVE-2026-89476 CVE-2026-89477 CVE-2026-89478 CVE-2026-89487 CVE-2026-89545 CVE-2026-89560 CVE-2026-89569 CVE-2026-89700 CVE-2026-89708 CVE-2026-89713 CVE-2026-89843 CVE-2026-89861 CVE-2026-90102 CVE-2026-90206 CVE-2026-90255 CVE-2026-90429 CVE-2026-93221 CVE-2026-93250 CVE-2026-98614 CVE-2026-98718 CVE-2026-99167 CVE-2026-99236 CVE-2026-99302 CVE-2026-99362 CVE-2026-99662 CVE-2026-99707
-RHSA-2026:105696,critical,2026-12-02T00:44:58Z,Red Hat Enterprise Linux Real Time (v. 9),CVE-2026-46280 CVE-2026-53360 CVE-2026-63830 CVE-2026-63994 CVE-2026-72061 CVE-2026-72383 CVE-2026-72405 CVE-2026-74316 CVE-2026-74473 CVE-2026-74597 CVE-2026-74743 CVE-2026-74744 CVE-2026-80681 CVE-2026-89450 CVE-2026-89476 CVE-2026-89477 CVE-2026-89478 CVE-2026-89487 CVE-2026-89545 CVE-2026-89560 CVE-2026-89569 CVE-2026-89700 CVE-2026-89708 CVE-2026-89713 CVE-2026-89843 CVE-2026-89861 CVE-2026-90102 CVE-2026-90206 CVE-2026-90255 CVE-2026-90429 CVE-2026-93221 CVE-2026-93250 CVE-2026-98614 CVE-2026-98718 CVE-2026-99167 CVE-2026-99236 CVE-2026-99302 CVE-2026-99362 CVE-2026-99662 CVE-2026-99707
-RHSA-2026:106414,moderate,2026-12-01T23:46:28Z,Red Hat Hardened Images,CVE-2026-95690
-RHSA-2026:106415,moderate,2026-12-01T23:43:39Z,Red Hat Hardened Images,CVE-2026-95690
 RHSA-2026:106406,moderate,2026-12-01T23:42:26Z,Red Hat Enterprise Linux Server (v. 7 ELS),CVE-2026-78367 CVE-2026-84837
-RHSA-2026:106406,moderate,2026-12-01T23:42:26Z,Red Hat Enterprise Linux Server Optional (v. 7 ELS),CVE-2026-78367 CVE-2026-84837
-RHSA-2026:106354,moderate,2026-12-01T21:12:31Z,Red Hat Hardened Images,CVE-2026-128085
 RHSA-2026:106007,important,2026-12-01T21:00:45Z,Red Hat Enterprise Linux BaseOS (v. 10),CVE-2019-25781
-RHSA-2026:106287,important,2026-12-01T20:57:10Z,Red Hat Enterprise Linux AppStream (v. 8),CVE-2026-92709
-RHSA-2026:106290,important,2026-12-01T20:51:15Z,Red Hat Enterprise Linux Server (v. 7 ELS),CVE-2026-13732
-
 ```
+
+An advisory that affects several products appears on several rows, one per product.
+
+## Usage ideas
+
+**Show only critical and important advisories:**
+```bash
+./rh_cve_digest.py -c rh_cve_digest.conf | grep -E ',(critical|important),'
+```
+
+**Run daily from cron and mail the result:**
+```cron
+0 7 * * * /opt/rh_cve_digest/rh_cve_digest.py -c /opt/rh_cve_digest/rh_cve_digest.conf | mail -s "Red Hat CVE digest" you@example.com
+```
+
+**Open it in a spreadsheet:** redirect to `digest.csv` and open it in LibreOffice Calc or Excel.
+
+## How it works
+
+1. Computes a cutoff date (`today - days`) and queries `/csaf.json?after=<date>` for the list of recent advisories.
+2. Fetches each advisory's CSAF document from `/csaf/<RHSA>.json`.
+3. Extracts the product names and CVE IDs, drops excluded products, and writes the rows as CSV.
 
