@@ -116,4 +116,4 @@ This is a small tool that I'm still growing and where it's headed. Ideas and pul
 - [ ] **Command-line options**: set `days`, product filters and the output format directly on the command line instead of through the config file only. The config file would remain as the place for persistent defaults.
 - [ ] **Component details in the output**: list the affected components for each advisory
 - [ ] **Fixed packages in the output**: list the fixed package versions (NEVRAs) for each advisory, so the digest shows exactly what to update to
-
+- [ ] **Sort output**: Everyone likes a sort feature built-in, instead of piping output throug the sort tool, then trying to get the headers back at top, etc...
