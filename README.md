@@ -107,3 +107,13 @@ An advisory that affects several products appears on several rows, one per produ
 2. Fetches each advisory's CSAF document from `/csaf/<RHSA>.json`.
 3. Extracts the product names and CVE IDs, drops excluded products, and writes the rows as CSV.
 
+## Roadmap
+
+This is a small tool that I'm still growing and where it's headed. Ideas and pull requests are welcome.
+
+- [ ] **JSON output**: an alternative to CSV, for scripting and for feeding other tools
+- [ ] **`include_products`**: an allow-list to complement `exclude_products` (but probably going to be mutually exclusive), so you can say "only show me RHEL 9 and 10" instead of excluding everything else
+- [ ] **Command-line options**: set `days`, product filters and the output format directly on the command line instead of through the config file only. The config file would remain as the place for persistent defaults.
+- [ ] **Component details in the output**: list the affected components for each advisory
+- [ ] **Fixed packages in the output**: list the fixed package versions (NEVRAs) for each advisory, so the digest shows exactly what to update to
+
